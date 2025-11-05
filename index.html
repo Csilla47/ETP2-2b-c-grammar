@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>🎯 Enter the Portal 2 — Interactive Grammar & Vocabulary (A2)</title>
+<style>
+  :root{
+    --bg:#f3fbff; --card:#ffffff; --accent:#137cd6; --muted:#516973;
+    --ok:#16a34a; --bad:#e11d48;
+  }
+  *{box-sizing:border-box}
+  body{
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial;
+    margin:0; background:linear-gradient(180deg,var(--bg),#eef9ff); color:#072235; padding:18px;
+  }
+  .wrap{max-width:980px;margin:12px auto;background:var(--card);padding:18px;border-radius:12px;
+        box-shadow:0 12px 36px rgba(6,32,58,0.08)}
+  header{display:flex;align-items:flex-start;gap:12px}
+  h1{margin:0;color:var(--accent);font-size:22px}
+  p.lead{margin:6px 0 14px;color:var(--muted)}
+  nav.parts{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+  nav.parts button{background:#e8f6ff;border:1px solid #cfeefe;color:#0a6aa8;padding:8px 10px;border-radius:8px;cursor:pointer}
+  nav.parts button.active{background:var(--accent);color:white;border:none}
+  .card{background:linear-gradient(180deg,#fff,#f7feff);padding:14px;border-radius:10px;border:1px solid #e6f7fb}
+  .instr{font-size:14px;color:var(--muted);margin-bottom:10px}
+  .item{padding:10px;border-radius:8px;border:1px dashed #e7f5ff;margin-bottom:10px;background:#fff}
+  .sentence{font-weight:700;margin-bottom:8px}
+  .small{font-size:13px;color:var(--muted)}
+  select,input[type="text"]{padding:8px;border-radius:8px;border:1px solid #d3eafc;background:#fbfeff;min-width:220px;font-weight:600}
+  .options{display:flex;gap:8px;flex-direction:column}
+  label.opt{display:block;padding:8px;border-radius:8px;border:1px solid #eef8ff;background:#fcfeff;cursor:pointer}
+  .controls{display:flex;gap:10px;margin-top:12px;align-items:center}
+  button.primary{background:var(--accent);color:#fff;border:none;padding:10px 14px;border-radius:10px;cursor:pointer;font-weight:700}
+  button.secondary{background:#6b7280;color:#fff;border:none;padding:10px 12px;border-radius:10px;cursor:pointer}
+  .feedback{margin-top:8px;font-weight:700}
+  .correct{color:var(--ok)}
+  .wrong{color:var(--bad)}
+  .scorebox{margin-top:12px;padding:12px;border-radius:10px;background:linear-gradient(180deg,#eef8ff,#f4fbff);border:1px solid #d7eefc}
+  footer{margin-top:14px;text-align:center;color:var(--muted);font-size:13px}
+  @media(max-width:720px){select{min-width:100%}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>🎯 Enter the Portal 2 — Interactive Practice (A2)</h1>
+      <p class="lead">Practice vocabulary and grammar across several short parts. Use the dropdowns or choose the radio button, press <strong>Check answers</strong> to see Correct/Wrong, then press <strong>Next part</strong>. Final score appears after the last part.</p>
+    </div>
+  </header>
+
+  <nav class="parts" id="partNav"></nav>
+
+  <main id="partArea" class="card">
+    <!-- Part content inserted by script -->
+  </main>
+
+  <div class="controls">
+    <button id="checkBtn" class="primary">Check answers</button>
+    <button id="nextBtn" class="secondary" disabled>Next part</button>
+    <button id="resetBtn" class="secondary">Reset all</button>
+    <div style="margin-left:auto" id="progress" class="small">Part 1 / 6</div>
+  </div>
+
+  <div id="partScore" class="scorebox" style="display:none"></div>
+  <div id="finalScore" class="scorebox" style="display:none"></div>
+
+  <footer>Editable: you can change questions/answers inside the script if needed.</footer>
+</div>
+
+<script>
+/* ---------------- DATA: 6 parts (A-F) with varied item types ----------------
+Item types:
+ - dropdown  : single gap with options[] and correct index
+ - radio     : multiple choice (radio) with options[] and correct index
+ - text      : short text input; correct string(s) in answers[] (case-insensitive trim)
+ - pair      : two dropdowns (left/right), leftOptions, rightOptions, correctLeft, correctRight
+Each part includes an instr and items[].
+*/
+
+const parts = [
+  // Part A: Vocabulary (words in the box)
+  { id:'A', title:'Part A — Vocabulary (from box)', instr:'Complete the sentences with a word from the box (use the dropdowns). Words: glass, slice, packet, bowl, cup, bottle',
+    items: [
+      { type:'dropdown', text:'1. I drank a hot tea in a {GAP}.', options:['glass','slice','packet','cup','bowl','bottle'], correct:3 },
+      { type:'dropdown', text:'2. She had a {GAP} of chips.', options:['slice','packet','bowl','cup','glass','bottle'], correct:1 },
+      { type:'dropdown', text:'3. Put the soup in a {GAP}.', options:['packet','bottle','bowl','slice','cup','glass'], correct:2 },
+      { type:'dropdown', text:'4. A {GAP} of bread is in the box.', options:['slice','glass','packet','cup','bottle','bowl'], correct:0 },
+      { type:'dropdown', text:'5. There is a {GAP} of water on the table.', options:['bottle','slice','cup','packet','bowl','glass'], correct:0 },
+      { type:'dropdown', text:'6. I want a {GAP} of milk, please.', options:['slice','cup','packet','bottle','bowl','glass'], correct:3 }
+    ]
+  },
+
+  // Part B: How much / How many
+  { id:'B', title:'Part B — How much / How many', instr:'Choose the correct question word (How much / How many).',
+    items: [
+      { type:'dropdown', text:'1. ______ milk does the baby drink a day?', options:['How many','How much','How'], correct:1 },
+      { type:'dropdown', text:'2. ______ books are there on the shelf?', options:['How much','How many','What'], correct:1 },
+      { type:'dropdown', text:'3. ______ tea do you drink every day?', options:['How much','How many','How often'], correct:0 },
+      { type:'dropdown', text:'4. ______ bottles of water are there in the fridge?', options:['How much','How many','How often'], correct:1 },
+      { type:'dropdown', text:'5. ______ packets of pasta do we need from the supermarket?', options:['How many','How much','How long'], correct:0 },
+      { type:'dropdown', text:'6. ______ sugar do you need for the cake?', options:['How much','How many','How often'], correct:0 }
+    ]
+  },
+
+  // Part C: Object pronouns (multiple choice radio)
+  { id:'C', title:'Part C — Object pronouns (choose a, b or c)', instr:'Choose the correct object pronoun (them / him / her / it / you).',
+    items: [
+      { type:'radio', text:'1. A: Do you know Mrs Clark? B: No, I don’t think I know ___ .', options:['a) she','b) her','c) him'], correct:1 },
+      { type:'radio', text:'2. I can’t find the mushrooms. Where are ___ ?', options:['a) they','b) them','c) it'], correct:1 },
+      { type:'radio', text:'3. Alex wants some dessert. Give ___ this apple pie.', options:['a) him','b) it','c) me'], correct:0 },
+      { type:'radio', text:'4. Can you help ___ cook lunch, please?', options:['a) you','b) me','c) I'], correct:1 },
+      { type:'radio', text:'5. Do you like bananas? B: No, I don’t like ___ .', options:['a) they','b) them','c) their'], correct:1 },
+      { type:'radio', text:'6. My sister is a student here. Do you know ___ ?', options:['a) she','b) he','c) her'], correct:2 }
+    ]
+  },
+
+  // Part D: Choose a, b or c (grammar practice)
+  { id:'D', title:'Part D — Choose a, b or c (grammar)', instr:'Choose the correct option from the dropdowns.',
+    items: [
+      { type:'dropdown', text:'1. A: Do you know Mrs Clark? B: No, I don’t think I know ___ .', options:['a) she','b) her','c) him'], correct:1 },
+      { type:'dropdown', text:'2. The spaghetti is ready. Do you want to eat ___ now?', options:['a) you','b) them','c) it'], correct:2 },
+      { type:'dropdown', text:'3. Jack comes to the skatepark with ___ at the weekends.', options:['a) us','b) we','c) they'], correct:0 },
+      { type:'dropdown', text:'4. Can you help ___ cook lunch, please?', options:['a) you','b) me','c) I'], correct:1 },
+      { type:'dropdown', text:'5. I can’t find the mushrooms. Where are ___ ?', options:['a) they','b) them','c) their'], correct:1 },
+      { type:'dropdown', text:'6. Natalie, your baby brother is hungry. Please give ___ some milk.', options:['a) he','b) him','c) his'], correct:1 }
+    ]
+  },
+
+  // Part E: Quantifiers / How much / How many (fill-in via dropdown)
+  { id:'E', title:'Part E — Quantifiers (How much / How many) with nouns', instr:'Choose the correct phrase for each gap.',
+    items: [
+      { type:'dropdown', text:'1. ______ of mushrooms do you need?', options:['How much','How many','How often'], correct:1 },
+      { type:'dropdown', text:'2. ______ of tea do you drink?', options:['How much','How many','How often'], correct:0 },
+      { type:'dropdown', text:'3. ______ of lemonade is in the glass?', options:['How much','How many','How often'], correct:0 },
+      { type:'dropdown', text:'4. ______ of milk is in the bottle?', options:['How much','How many','How often'], correct:0 },
+      { type:'dropdown', text:'5. ______ of cheese do you eat?', options:['How much','How many','How often'], correct:0 },
+      { type:'dropdown', text:'6. ______ of salad do you want?', options:['How much','How many','How often'], correct:0 }
+    ]
+  },
+
+  // Part F: Mixed short challenge (mixed types)
+  { id:'F', title:'Part F — Mixed challenge', instr:'Mix: choose or type the correct words. Short answers accepted (case-insensitive).',
+    items: [
+      { type:'text', text:"1. How _____ oranges do you need for the juice? (fill: much / many)", answers:['many'] },
+      { type:'dropdown', text:"2. If it _____ tomorrow, we will stay (a) rain / (b) rains / (c) will rain", options:['rain','rains','will rain'], correct:1 },
+      { type:'radio', text:"3. Can you help me find my tablet? (polite) Which is best?", options:['a) Can','b) Could','c) May'], correct:1 },
+      { type:'text', text:"4. I want a small piece: Give me one _____ of cake. (type 'slice')", answers:['slice'] },
+      { type:'dropdown', text:"5. How _____ sugar do you need? (a) many (b) much (c) lots", options:['many','much','lots'], correct:1 },
+      { type:'radio', text:"6. Choose the object pronoun: I see Anna and Tom. I see _____ .", options:['a) they','b) them','c) their'], correct:1 }
+    ]
+  }
+];
+
+/* ---------------- APP STATE ---------------- */
+let currentPartIndex = 0;
+const totalParts = parts.length;
+
+/* track per-part score counts in object: { A: {correct,total}, ... } */
+const partScores = {};
+parts.forEach(p => { partScores[p.id] = { correct: 0, total: p.items.length }; });
+
+/* ---------------- DOM ELEMENTS ---------------- */
+const partNav = document.getElementById('partNav');
+const partArea = document.getElementById('partArea');
+const checkBtn = document.getElementById('checkBtn');
+const nextBtn = document.getElementById('nextBtn');
+const resetBtn = document.getElementById('resetBtn');
+const progress = document.getElementById('progress');
+const partScoreBox = document.getElementById('partScore');
+const finalScoreBox = document.getElementById('finalScore');
+
+/* ---------------- RENDER NAV ---------------- */
+function renderNav(){
+  partNav.innerHTML = '';
+  parts.forEach((p, i) => {
+    const btn = document.createElement('button');
+    btn.textContent = p.title;
+    if(i === currentPartIndex) btn.classList.add('active');
+    btn.addEventListener('click', () => {
+      currentPartIndex = i;
+      renderPart();
+      renderNav();
+    });
+    partNav.appendChild(btn);
+  });
+}
+
+/* ---------------- RENDER PART (all items) ---------------- */
+function renderPart(){
+  const part = parts[currentPartIndex];
+  progress.textContent = `Part ${currentPartIndex+1} / ${totalParts}`;
+  partArea.innerHTML = `<div class="instr">${part.instr}</div>`;
+  // create items
+  part.items.forEach((it, idx) => {
+    const idBase = `p${currentPartIndex}_i${idx}`;
+    let html = `<div class="item" id="${idBase}_wrap"><div class="sentence">${it.text.replace('{GAP}','<select id="'+idBase+'"><option value="">-- choose --</option>')}`;
+    if(it.type === 'dropdown'){
+      // complete select options
+      html = `<div class="item" id="${idBase}_wrap"><div class="sentence">${it.text.replace('___','<select id="'+idBase+'"><option value="">-- choose --</option>' + it.options.map((o,j)=>`<option value="${j}">${o}</option>`).join('') + '</select>')}</div><div id="${idBase}_fb" class="feedback"></div></div>`;
+    } else if(it.type === 'radio'){
+      html = `<div class="item" id="${idBase}_wrap"><div class="sentence">${it.text}</div><div class="options" id="${idBase}_opts">` + it.options.map((o,j)=>`<label class="opt"><input type="radio" name="${idBase}" value="${j}"> ${o}</label>`).join('') + `</div><div id="${idBase}_fb" class="feedback"></div></div>`;
+    } else if(it.type === 'text'){
+      html = `<div class="item" id="${idBase}_wrap"><div class="sentence">${it.text.replace('{GAP}','<input id="'+idBase+'" type="text" placeholder="Write answer...">')}</div><div id="${idBase}_fb" class="feedback"></div></div>`;
+    } else if(it.type === 'pair'){
+      // not used here, but supported
+      html = `<div class="item" id="${idBase}_wrap"><div class="sentence">${it.text.replace('{IF}','<select id="'+idBase+'_L"><option value="">-- choose --</option>' + it.leftOptions.map((o,j)=>`<option value="${j}">${o}</option>`).join('') + '</select>').replace('{MAIN}','<select id="'+idBase+'_R"><option value="">-- choose --</option>' + it.rightOptions.map((o,j)=>`<option value="${j}">${o}</option>`).join('') + '</select>')}</div><div style="display:flex;gap:12px"><div id="${idBase}_fbL" class="feedback"></div><div id="${idBase}_fbR" class="feedback"></div></div></div>`;
+    }
+    partArea.insertAdjacentHTML('beforeend', html);
+    // special case dropdown-type for parts where we created select with options array
+    if(it.type === 'dropdown' && it.options){
+      // already handled in html
+    } else if(it.type === 'dropdown' && !it.options && it.choices){
+      // older style (not used now)
+    }
+  });
+  // hide partScore until checked
+  partScoreBox.style.display = 'none';
+  finalScoreBox.style.display = 'none';
+  // enable check, disable next until check
+  checkBtn.disabled = false;
+  nextBtn.disabled = true;
+}
+
+/* ---------------- CHECK current part ---------------- */
+function checkPart(){
+  const part = parts[currentPartIndex];
+  let correctCount = 0;
+  part.items.forEach((it, idx) => {
+    const idBase = `p${currentPartIndex}_i${idx}`;
+    const fbEl = document.getElementById(idBase + '_fb');
+    // clear previous messages
+    if(fbEl) fbEl.innerHTML = '';
+    if(it.type === 'dropdown'){
+      const sel = document.getElementById(idBase);
+      if(!sel){
+        // maybe select created differently — skip
+        return;
+      }
+      if(sel.value === ''){
+        fbEl.innerHTML = `<span class="wrong">❌ Please choose an option</span>`;
+      } else {
+        if(Number(sel.value) === it.correct){
+          fbEl.innerHTML = `<span class="correct">✅ Correct</span>`;
+          correctCount++;
+        } else {
+          const correctText = it.options[it.correct];
+          fbEl.innerHTML = `<span class="wrong">❌ Wrong — correct: <strong>${correctText}</strong></span>`;
+        }
+      }
+    } else if(it.type === 'radio'){
+      const radios = document.getElementsByName(idBase);
+      let chosen = null;
+      for(const r of radios){ if(r.checked) chosen = r.value; }
+      if(chosen === null){
+        fbEl.innerHTML = `<span class="wrong">❌ Choose an answer</span>`;
+      } else {
+        if(Number(chosen) === it.correct){
+          fbEl.innerHTML = `<span class="correct">✅ Correct</span>`;
+          correctCount++;
+        } else {
+          const correctText = it.options[it.correct];
+          fbEl.innerHTML = `<span class="wrong">❌ Wrong — correct: <strong>${correctText}</strong></span>`;
+        }
+      }
+    } else if(it.type === 'text'){
+      const input = document.getElementById(idBase);
+      if(!input) return;
+      const val = (input.value || '').trim().toLowerCase();
+      if(val === ''){
+        fbEl.innerHTML = `<span class="wrong">❌ Please type an answer</span>`;
+      } else {
+        const ok = it.answers.some(a => a.trim().toLowerCase() === val);
+        if(ok){
+          fbEl.innerHTML = `<span class="correct">✅ Correct</span>`;
+          correctCount++;
+        } else {
+          fbEl.innerHTML = `<span class="wrong">❌ Wrong — correct: <strong>${it.answers[0]}</strong></span>`;
+        }
+      }
+    } else if(it.type === 'pair'){
+      const selL = document.getElementById(idBase + '_L');
+      const selR = document.getElementById(idBase + '_R');
+      const fbL = document.getElementById(idBase + '_fbL');
+      const fbR = document.getElementById(idBase + '_fbR');
+      if(!selL || !selR) return;
+      let leftOk = false, rightOk = false;
+      if(selL.value === '') fbL.innerHTML = `<span class="wrong">❌ Choose left</span>`;
+      else {
+        if(Number(selL.value) === it.correctLeft){ fbL.innerHTML = `<span class="correct">✅ Correct</span>`; leftOk = true; }
+        else fbL.innerHTML = `<span class="wrong">❌ Wrong — ${it.leftOptions[it.correctLeft]}</span>`;
+      }
+      if(selR.value === '') fbR.innerHTML = `<span class="wrong">❌ Choose right</span>`;
+      else {
+        if(Number(selR.value) === it.correctRight){ fbR.innerHTML = `<span class="correct">✅ Correct</span>`; rightOk = true; }
+        else fbR.innerHTML = `<span class="wrong">❌ Wrong — ${it.rightOptions[it.correctRight]}</span>`;
+      }
+      if(leftOk && rightOk) correctCount++;
+    }
+  });
+
+  // save to partScores, but do not double count on re-checks: we simply set correct value
+  const pid = part.id;
+  partScores[pid].correct = correctCount;
+
+  // show part score and feedback
+  partScoreBox.style.display = 'block';
+  const total = part.items.length;
+  const pct = Math.round(correctCount / total * 100);
+  let message = `<div><strong>Part score:</strong> ${correctCount} / ${total} (${pct}%)</div>`;
+  if(pct >= 90) message += `<div class="correct" style="margin-top:6px">🌟 Excellent — great job!</div>`;
+  else if(pct >= 70) message += `<div class="correct" style="margin-top:6px">👍 Good job — a little review will help.</div>`;
+  else message += `<div class="wrong" style="margin-top:6px">💪 Keep practising — try again.</div>`;
+  partScoreBox.innerHTML = message;
+
+  // enable Next part button
+  nextBtn.disabled = false;
+  // disable check to avoid accidental changes before next
+  // (but we allow re-check if user wants — we keep it enabled)
+}
+
+/* ---------------- NEXT PART ---------------- */
+function goNextPart(){
+  if(currentPartIndex < parts.length - 1){
+    currentPartIndex++;
+    renderNav();
+    renderPart();
+    nextBtn.disabled = true;
+    partScoreBox.style.display = 'none';
+    // if reached last, change next button text
+    if(currentPartIndex === parts.length - 1) nextBtn.textContent = 'Finish';
+  } else {
+    // finish: show final
+    showFinal();
+  }
+}
+
+/* ---------------- FINAL SCORE ---------------- */
+function showFinal(){
+  // aggregate totals
+  let totalAll = 0, correctAll = 0;
+  let perPartList = '';
+  parts.forEach(p => {
+    const pid = p.id;
+    const correct = partScores[pid].correct;
+    const total = partScores[pid].total;
+    totalAll += total; correctAll += correct;
+    perPartList += `<div><strong>${p.title}</strong>: ${correct} / ${total}</div>`;
+  });
+  const pct = Math.round(correctAll / totalAll * 100);
+  let summary = `<h3>Final score: ${correctAll} / ${totalAll} — ${pct}%</h3>`;
+  if(pct >= 90) summary += `<div class="correct" style="margin-top:8px">🌟 Excellent — you're ready to move on!</div>`;
+  else if(pct >= 70) summary += `<div class="correct" style="margin-top:8px">👍 Good job — review the wrong items.</div>`;
+  else summary += `<div class="wrong" style="margin-top:8px">💪 Keep practising — try again.</div>`;
+  summary += `<div style="margin-top:10px">${perPartList}</div>`;
+  summary += `<div style="margin-top:10px"><button id="restartBtn" class="primary">Restart all</button></div>`;
+  finalScoreBox.innerHTML = summary;
+  finalScoreBox.style.display = 'block';
+  // scroll to final box
+  finalScoreBox.scrollIntoView({behavior:'smooth'});
+  // disable controls
+  checkBtn.disabled = true; nextBtn.disabled = true;
+  // attach restart
+  document.getElementById('restartBtn').addEventListener('click', () => { resetAll(); });
+}
+
+/* ---------------- RESET ---------------- */
+function resetAll(){
+  // reset scores and flags
+  parts.forEach((p) => { partScores[p.id].correct = 0; });
+  currentPartIndex = 0;
+  checkBtn.disabled = false; nextBtn.disabled = true;
+  partScoreBox.style.display = 'none';
+  finalScoreBox.style.display = 'none';
+  nextBtn.textContent = 'Next part';
+  renderNav();
+  renderPart();
+}
+
+/* ---------------- HOOKS ---------------- */
+document.getElementById('checkBtn').addEventListener('click', checkPart);
+document.getElementById('nextBtn').addEventListener('click', () => {
+  if(currentPartIndex < parts.length - 1) goNextPart();
+  else showFinal();
+});
+document.getElementById('resetBtn').addEventListener('click', resetAll);
+
+/* ---------------- INIT ---------------- */
+renderNav();
+renderPart();
+
+</script>
+</body>
+</html>
